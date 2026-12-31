@@ -1,40 +1,41 @@
-langgraph==1.2.10
-langchain==1.3.14
-langchain-core==1.5.3
-langchain-groq==1.1.3
-langchain-chroma==1.1.0
-langgraph-checkpoint-sqlite==3.1.1
-langsmith==0.10.15
+langgraph>=1.0.0
+langchain>=1.0.0
+langchain-core>=1.0.0
+langchain-groq>=1.0.0
+langchain-chroma>=1.0.0
+langgraph-checkpoint-sqlite>=3.0.0
+langsmith>=0.3.0
 
-chromadb==1.5.9
-sentence-transformers==6.0.1
-transformers==5.14.1
+chromadb>=1.0.0
+sentence-transformers>=5.0.0
+transformers>=5.0.0
 torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and platform_machine == "x86_64" and python_version == "3.11"
 torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and platform_machine == "x86_64" and python_version == "3.12"
 torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and platform_machine == "x86_64" and python_version == "3.13"
-torch>=2.2.0,<3.0.0 ; sys_platform != "linux" or platform_machine != "x86_64" or (python_version != "3.11" and python_version != "3.12" and python_version != "3.13")
-pysqlite3-binary; sys_platform == "linux"
-rank-bm25==0.2.2
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and platform_machine == "x86_64" and python_version == "3.14"
+torch>=2.2.0,<3.0.0 ; sys_platform != "linux" or platform_machine != "x86_64" or (python_version != "3.11" and python_version != "3.12" and python_version != "3.13" and python_version != "3.14")
+pysqlite3-binary; sys_platform == "linux" and python_version < "3.14"
+rank-bm25>=0.2.2
 
-pypdf==6.15.0
+pypdf>=5.0.0
 
-ragas==0.4.4
-datasets==5.0.1
-pandas==2.2.3
-numpy==2.2.4
-scipy==1.15.2
-scikit-learn==1.9.0
+ragas>=0.4.0
+datasets>=4.0.0
+pandas>=2.2.3
+numpy>=2.2.0
+scipy>=1.15.0
+scikit-learn>=1.6.0
 
-ddgs==9.16.3
-wikipedia==1.4.0
-yfinance==1.9.0
+ddgs>=9.0.0
+wikipedia>=1.4.0
+yfinance>=0.2.50
 
-streamlit==1.56.0
-plotly==6.7.0
+streamlit>=1.45.0
+plotly>=6.0.0
 
-python-dotenv==1.2.2
-pydantic==2.13.4
-httpx==0.28.1
+python-dotenv>=1.0.0
+pydantic>=2.10.0
+httpx>=0.27.0
 
-pytest==9.2.0
-fpdf2==2.9.0
+pytest>=8.0.0
+fpdf2>=2.7.0
