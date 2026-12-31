@@ -1,0 +1,49 @@
+# Pinned dependencies verified on Python 3.12 (Windows & Linux / Streamlit Cloud)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core LLM, Agent & Orchestration
+langgraph==1.2.10
+langchain==1.3.14
+langchain-core==1.5.3
+langchain-groq==1.1.3
+langchain-chroma==1.1.0
+langgraph-checkpoint-sqlite==3.1.1
+langsmith==0.10.15
+
+# Vector DB, Embeddings, Retrieval & Reranking
+chromadb==1.5.9
+sentence-transformers==6.0.1
+transformers==5.14.1
+torch>=2.2.0,<3.0.0
+pysqlite3-binary; sys_platform == "linux"
+rank-bm25==0.2.2
+
+# PDF Processing
+pypdf==6.15.0
+
+# Evaluation & Data
+ragas==0.4.4
+datasets==5.0.1
+pandas==2.2.3
+numpy==2.2.4
+scipy==1.15.2
+scikit-learn==1.9.0
+
+# Agent Tools
+ddgs==9.16.3
+wikipedia==1.4.0
+yfinance==1.9.0
+
+# Frontend & Visualization
+streamlit==1.56.0
+plotly==6.7.0
+
+# Config, HTTP & Validation
+python-dotenv==1.2.2
+pydantic==2.13.4
+httpx==0.28.1
+
+# Testing & Sample PDF Generation
+pytest==9.2.0
+fpdf2==2.9.0
+

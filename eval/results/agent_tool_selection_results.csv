@@ -1,0 +1,21 @@
+id,user_query,expected_tool,actual_tool,tool_execution_result,pass_fail,latency_ms,timestamp
+A01,What is RAG?,none,none,[],PASS,1738.0,2026-12-31T13:41:06.350350+00:00
+A02,What does my uploaded PDF say about cloud computing?,document_search,document_search,"[{""tool"": ""document_search"", ""status"": ""ok""}]",PASS,19215.08,2026-12-31T13:41:27.067003+00:00
+A03,Find recent information about LangGraph.,web_search,"web_search,web_search","[{""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}]",PASS,7501.78,2026-12-31T13:41:36.070030+00:00
+A04,Explain the history of artificial intelligence using Wikipedia.,wikipedia_search,wikipedia_search,"[{""tool"": ""wikipedia_search"", ""status"": ""ok""}]",PASS,6180.18,2026-12-31T13:41:43.750789+00:00
+A05,What is the current price of AAPL?,stock_info,stock_info,"[{""tool"": ""stock_info"", ""status"": ""ok""}]",PASS,1624.26,2026-12-31T13:41:46.875377+00:00
+A06,Calculate (250 * 12) / 5.,calculator,calculator,"[{""tool"": ""calculator"", ""status"": ""ok""}]",PASS,7472.08,2026-12-31T13:41:55.848509+00:00
+A07,Compare information in my PDF about LangGraph with current web information.,"document_search,web_search","document_search,web_search,web_search,web_search,web_search","[{""tool"": ""document_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}]",PASS,113161.85,2026-12-31T13:43:50.510975+00:00
+A08,What is the difference between BM25 and vector search?,none,none,[],PASS,2223.49,2026-12-31T13:43:54.235503+00:00
+A09,"According to the uploaded handbook, what is the default k value for RRF?",document_search,document_search,"[{""tool"": ""document_search"", ""status"": ""ok""}]",PASS,30479.05,2026-12-31T13:44:26.215288+00:00
+A10,Compute sqrt(2025) + 3**4.,calculator,calculator,"[{""tool"": ""calculator"", ""status"": ""ok""}]",PASS,12497.71,2026-12-31T13:44:40.213442+00:00
+A11,Show the 3-month historical stock performance for MSFT.,stock_info,stock_info,"[{""tool"": ""stock_info"", ""status"": ""ok""}]",PASS,16115.14,2026-12-31T13:44:57.829235+00:00
+A12,Look up Ada Lovelace on Wikipedia.,wikipedia_search,wikipedia_search,"[{""tool"": ""wikipedia_search"", ""status"": ""ok""}]",PASS,10408.29,2026-12-31T13:45:09.739087+00:00
+A13,Search the web for the latest release notes of ChromaDB.,web_search,"web_search,web_search,web_search,web_search","[{""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}]",PASS,42709.69,2026-12-31T13:45:53.950360+00:00
+A14,What chunk size and overlap does my uploaded PDF recommend for BGE embeddings?,document_search,document_search,"[{""tool"": ""document_search"", ""status"": ""ok""}]",PASS,10014.34,2026-12-31T13:46:05.465021+00:00
+A15,What company sector and market cap does NVDA have?,stock_info,stock_info,"[{""tool"": ""stock_info"", ""status"": ""ok""}]",PASS,12094.99,2026-12-31T13:46:19.061449+00:00
+A16,What is (1440 / 24) * (15 + 5) - 100?,calculator,calculator,"[{""tool"": ""calculator"", ""status"": ""ok""}]",PASS,8429.92,2026-12-31T13:46:28.991562+00:00
+A17,Search Wikipedia for the origins of the Internet.,wikipedia_search,"wikipedia_search,wikipedia_search","[{""tool"": ""wikipedia_search"", ""status"": ""ok""}, {""tool"": ""wikipedia_search"", ""status"": ""ok""}]",PASS,14545.59,2026-12-31T13:46:45.038462+00:00
+A18,Find today's latest AI engineering news online.,web_search,"web_search,web_search,web_search","[{""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}, {""tool"": ""web_search"", ""status"": ""ok""}]",PASS,39649.69,2026-12-31T13:47:26.188684+00:00
+A19,How does my uploaded PDF mitigate prompt injection attacks?,document_search,document_search,"[{""tool"": ""document_search"", ""status"": ""ok""}]",PASS,36605.42,2026-12-31T13:48:04.295657+00:00
+A20,"In plain terms, why do transformers use self-attention?",none,none,[],PASS,4863.01,2026-12-31T13:48:10.659312+00:00
