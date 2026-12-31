@@ -316,16 +316,19 @@ def test_disabled_tool_history_stripping_and_friendly_error() -> None:
 
     messages = [
         SystemMessage(content="sys"),
-        HumanMessage(content="old question"),
+        HumanMessage(content="old pdf question"),
         AIMessage(content="", tool_calls=[{"id": "c1", "name": "document_search", "args": {"query": "x"}}]),
-        ToolMessage(content="doc excerpt", tool_call_id="c1", name="document_search"),
-        AIMessage(content="final old answer"),
-        HumanMessage(content="new question"),
+        ToolMessage(content="secret cv excerpt autoCV.pdf", tool_call_id="c1", name="document_search"),
+        AIMessage(content="final old pdf answer from autoCV.pdf"),
+        HumanMessage(content="plain chat question"),
+        AIMessage(content="plain chat reply"),
+        HumanMessage(content="new web question"),
     ]
     cleaned = _compact_messages_for_budget(messages, allowed_tool_names={"web_search"})
     assert all(not isinstance(m, ToolMessage) for m in cleaned)
     assert all(not getattr(m, "tool_calls", None) for m in cleaned)
-    assert any("final old answer" in str(m.content) for m in cleaned)
+    assert all("autoCV.pdf" not in str(m.content) for m in cleaned)
+    assert any("plain chat reply" in str(m.content) for m in cleaned)
 
     class FailingDisabledToolLLM:
         def invoke(self, _msgs):

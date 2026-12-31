@@ -88,6 +88,11 @@ def build_system_prompt(enabled_tool_names: list[str] | None = None) -> str:
             + ", ".join(disabled)
             + "."
         )
+    if "document_search" not in enabled_tool_names:
+        lines.append(
+            "Document Search is DESELECTED. Do NOT reuse, quote, or cite any uploaded PDF content "
+            "from earlier messages; call the enabled tool(s) above for fresh results."
+        )
 
     lines.extend(
         [
@@ -152,27 +157,46 @@ def _compact_messages_for_budget(
     prior = rest[:last_human_idx]
     current = rest[last_human_idx:]
 
-    compacted_prior: list[BaseMessage] = []
+    prior_turns_raw: list[list[BaseMessage]] = []
     for msg in prior:
-        if allowed_tool_names is not None:
-            if isinstance(msg, ToolMessage):
-                continue
-            if isinstance(msg, AIMessage) and getattr(msg, "tool_calls", None):
-                if msg.content:
-                    compacted_prior.append(AIMessage(content=str(msg.content)))
-                continue
-            compacted_prior.append(msg)
-            continue
-        if isinstance(msg, ToolMessage) and len(str(msg.content)) > 160:
-            compacted_prior.append(
-                ToolMessage(
-                    content="[Earlier tool output omitted to stay within the model token limit.]",
-                    tool_call_id=msg.tool_call_id,
-                    name=getattr(msg, "name", None),
-                )
-            )
+        if msg.type == "human" or not prior_turns_raw:
+            prior_turns_raw.append([msg])
         else:
-            compacted_prior.append(msg)
+            prior_turns_raw[-1].append(msg)
+
+    compacted_prior: list[BaseMessage] = []
+    for turn_msgs in prior_turns_raw:
+        if allowed_tool_names is not None:
+            turn_tools: set[str] = set()
+            for msg in turn_msgs:
+                if isinstance(msg, ToolMessage) and getattr(msg, "name", None):
+                    turn_tools.add(str(msg.name))
+                if isinstance(msg, AIMessage) and getattr(msg, "tool_calls", None):
+                    for tc in msg.tool_calls:
+                        if tc.get("name"):
+                            turn_tools.add(str(tc["name"]))
+            if not turn_tools.issubset(allowed_tool_names):
+                continue
+            for msg in turn_msgs:
+                if isinstance(msg, ToolMessage):
+                    continue
+                if isinstance(msg, AIMessage) and getattr(msg, "tool_calls", None):
+                    if msg.content:
+                        compacted_prior.append(AIMessage(content=str(msg.content)))
+                    continue
+                compacted_prior.append(msg)
+            continue
+        for msg in turn_msgs:
+            if isinstance(msg, ToolMessage) and len(str(msg.content)) > 160:
+                compacted_prior.append(
+                    ToolMessage(
+                        content="[Earlier tool output omitted to stay within the model token limit.]",
+                        tool_call_id=msg.tool_call_id,
+                        name=getattr(msg, "name", None),
+                    )
+                )
+            else:
+                compacted_prior.append(msg)
 
     trimmed_current: list[BaseMessage] = []
     for msg in current:
