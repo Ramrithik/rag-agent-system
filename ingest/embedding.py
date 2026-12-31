@@ -59,6 +59,10 @@ class BGEEmbeddingModel:
         cache_key = f"{self.model_name}|{self.device}"
         with _CACHE_LOCK:
             if cache_key not in _MODEL_CACHE:
+                try:
+                    import accelerate.big_modeling
+                except Exception:
+                    pass
                 from sentence_transformers import SentenceTransformer
 
                 logger.info("Loading embedding model '%s' on %s...", self.model_name, self.device)

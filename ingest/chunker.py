@@ -96,6 +96,9 @@ def load_tokenizer_adapter(
 ) -> TokenizerAdapter:
     """Load the HuggingFace tokenizer for model_name, falling back cleanly if offline."""
     try:
+        from ingest.embedding import warmup_ml_imports
+
+        warmup_ml_imports()
         from transformers import AutoTokenizer
 
         tok = AutoTokenizer.from_pretrained(model_name, local_files_only=local_files_only)

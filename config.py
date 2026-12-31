@@ -27,8 +27,6 @@ def _load_streamlit_secrets() -> None:
     except Exception:
         return
 
-_load_streamlit_secrets()
-
 _VALID_RETRIEVAL_MODES = ("dense", "hybrid", "hybrid_rerank")
 _KEY_PATTERN = re.compile(
     r"(gsk_[A-Za-z0-9]{10,}|lsv2_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9_-]{10,})"
@@ -279,6 +277,7 @@ def get_settings(reload_env: bool = False) -> Settings:
     """Return a Settings instance, optionally reloading .env first."""
     if reload_env:
         load_dotenv(PROJECT_ROOT / ".env", override=True)
+    _load_streamlit_secrets()
     return Settings()
 
 def setup_logging(settings: Settings | None = None) -> logging.Logger:

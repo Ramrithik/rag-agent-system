@@ -51,17 +51,27 @@ class AppServices:
             tool_timeout_seconds=self.settings.tool_timeout_seconds,
         )
 
-@st.cache_resource(show_spinner="Initializing RAG engine, embeddings, and memory...")
+@st.cache_resource(show_spinner="Initializing RAG engine and memory...")
 def get_app_services() -> AppServices:
-    """Initialize settings, logging, ChromaDB, BM25, reranker, and SQLite memory once."""
-    from ingest.embedding import warmup_ml_imports
-
+    """Initialize settings, logging, ChromaDB, BM25, and SQLite memory lazily."""
     settings = get_settings(reload_env=True)
     setup_logging(settings)
     langsmith_active = configure_langsmith(settings)
-    settings.ensure_directories()
+    try:
+        settings.ensure_directories()
+    except OSError:
+        import tempfile
+        from dataclasses import replace
+        from pathlib import Path
 
-    warmup_ml_imports()
+        tmp_root = Path(tempfile.gettempdir()) / "rag_agent_system"
+        settings = replace(
+            settings,
+            data_dir=tmp_root / "data",
+            chroma_db_dir=tmp_root / "chroma_db",
+            sqlite_db_path=tmp_root / "data" / "agent_memory.sqlite",
+        )
+        settings.ensure_directories()
 
     suite = build_retrieval_suite(settings)
     pipeline = IngestionPipeline(

@@ -2,28 +2,20 @@
 
 from __future__ import annotations
 
+import os
 import sys
+
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 if sys.platform.startswith("linux"):
     try:
         import sqlite3
 
         if sqlite3.sqlite_version_info < (3, 35, 0):
-            __import__("pysqlite3")
-            sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
-    except Exception:
-        pass
+            import pysqlite3.dbapi2 as pysqlite3_dbapi2
 
-import sys
-
-# Ensure ChromaDB has SQLite >= 3.35 on older Linux containers (e.g., Streamlit Community Cloud).
-if sys.platform.startswith("linux"):
-    try:
-        import sqlite3
-
-        if sqlite3.sqlite_version_info < (3, 35, 0):
-            __import__("pysqlite3")
-            sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
+            sys.modules["sqlite3"] = pysqlite3_dbapi2
     except Exception:
         pass
 
@@ -207,7 +199,12 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
     inject_custom_css()
-    services = get_app_services()
+    try:
+        services = get_app_services()
+    except Exception as exc:
+        st.error("Application initialization failed. See details below:")
+        st.exception(exc)
+        return
     thread_id = _ensure_active_thread(services)
     retrieval_mode, top_k, thread_id, source_filter = render_sidebar(services)
 
