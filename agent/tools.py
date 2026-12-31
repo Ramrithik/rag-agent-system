@@ -29,11 +29,6 @@ TOOL_DISPLAY_NAMES: dict[str, str] = {
 _TICKER_RE = re.compile(r"^[A-Z0-9^][A-Z0-9.\-^=]{0,11}$")
 _VALID_HISTORY_PERIODS = {"1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"}
 
-# ---------------------------------------------------------------------------
-# Timeout helper
-# ---------------------------------------------------------------------------
-
-
 def run_with_timeout(fn: Callable[..., Any], timeout_seconds: float, *args: Any, **kwargs: Any) -> Any:
     """Execute a callable inside a worker thread enforcing a wall-clock timeout."""
     executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
@@ -45,11 +40,6 @@ def run_with_timeout(fn: Callable[..., Any], timeout_seconds: float, *args: Any,
         raise TimeoutError(f"Tool execution timed out after {timeout_seconds:.1f}s.") from exc
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
-
-
-# ---------------------------------------------------------------------------
-# Safe AST Calculator (NEVER uses raw eval())
-# ---------------------------------------------------------------------------
 
 _SAFE_BIN_OPS: dict[type[ast.operator], Callable[[float, float], float]] = {
     ast.Add: operator.add,
@@ -72,7 +62,6 @@ _SAFE_CONSTANTS: dict[str, float] = {
     "tau": math.tau,
 }
 
-
 def _safe_factorial(x: float) -> float:
     if not float(x).is_integer() or x < 0:
         raise ValueError("factorial() requires a non-negative integer.")
@@ -80,14 +69,12 @@ def _safe_factorial(x: float) -> float:
         raise ValueError("factorial() argument exceeds safe limit (170).")
     return float(math.factorial(int(x)))
 
-
 def _safe_round(x: float, ndigits: float | None = None) -> float:
     if ndigits is None:
         return float(round(x))
     if not float(ndigits).is_integer():
         raise ValueError("round() ndigits must be an integer.")
     return float(round(x, int(ndigits)))
-
 
 _SAFE_FUNCTIONS: dict[str, Callable[..., float]] = {
     "abs": abs,
@@ -111,10 +98,8 @@ _SAFE_FUNCTIONS: dict[str, Callable[..., float]] = {
     "max": max,
 }
 
-
 class UnsafeExpressionError(ValueError):
     """Raised when a calculator expression is invalid or potentially unsafe."""
-
 
 def _eval_ast_node(node: ast.AST, depth: int = 0) -> float:
     if depth > 25:
@@ -181,7 +166,6 @@ def _eval_ast_node(node: ast.AST, depth: int = 0) -> float:
 
     raise UnsafeExpressionError(f"Disallowed syntax element: {type(node).__name__}.")
 
-
 def safe_calculate(expression: str) -> str:
     """Safely evaluate a mathematical expression via restricted AST traversal."""
     if not isinstance(expression, str) or not expression.strip():
@@ -201,26 +185,17 @@ def safe_calculate(expression: str) -> str:
         formatted = f"{value:.10g}"
     return f"{expr} = {formatted}"
 
-
-# ---------------------------------------------------------------------------
-# Tool input schemas
-# ---------------------------------------------------------------------------
-
-
 class DocumentSearchInput(BaseModel):
     query: str = Field(..., min_length=2, description="Search query for the uploaded PDF documents.")
     top_k: int | None = Field(default=None, ge=1, le=20, description="Optional number of chunks to return.")
-
 
 class WebSearchInput(BaseModel):
     query: str = Field(..., min_length=2, description="Web search query for recent or external information.")
     max_results: int = Field(default=5, ge=1, le=10, description="Maximum number of web results.")
 
-
 class WikipediaInput(BaseModel):
     query: str = Field(..., min_length=2, description="Topic or entity to look up on Wikipedia.")
     sentences: int = Field(default=5, ge=1, le=10, description="Number of summary sentences to return.")
-
 
 class StockInfoInput(BaseModel):
     ticker: str = Field(..., min_length=1, max_length=12, description="Stock ticker symbol, e.g., AAPL, MSFT, GOOGL.")
@@ -233,7 +208,6 @@ class StockInfoInput(BaseModel):
         description="Period for historical prices: 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y, ytd, max.",
     )
 
-
 class CalculatorInput(BaseModel):
     expression: str = Field(
         ...,
@@ -241,12 +215,6 @@ class CalculatorInput(BaseModel):
         max_length=200,
         description="Safe mathematical expression, e.g., '(250 * 12) / 5' or 'sqrt(144) + 2**3'.",
     )
-
-
-# ---------------------------------------------------------------------------
-# Individual tool implementations
-# ---------------------------------------------------------------------------
-
 
 def validate_ticker(ticker: str) -> str:
     """Normalize and validate a stock ticker symbol."""
@@ -256,7 +224,6 @@ def validate_ticker(ticker: str) -> str:
             f"Invalid stock ticker {ticker!r}. Use letters, digits, '.', '-', '^', or '=' (max 12 chars)."
         )
     return cleaned
-
 
 def run_web_search(query: str, max_results: int = 5) -> str:
     """Search the web via ddgs and clearly label results as external web data."""
@@ -285,7 +252,6 @@ def run_web_search(query: str, max_results: int = 5) -> str:
         summary = str(item.get("body") or item.get("snippet") or "").strip()
         lines.append(f"{idx}. {title}\n   URL: {url}\n   Summary: {summary}")
     return "\n".join(lines)
-
 
 def run_wikipedia_search(query: str, sentences: int = 5) -> str:
     """Retrieve an encyclopedic summary from Wikipedia safely."""
@@ -321,7 +287,6 @@ def run_wikipedia_search(query: str, sentences: int = 5) -> str:
     except Exception as exc:
         logger.warning("Wikipedia lookup failed for %r: %s", clean_query, exc)
         return f"Wikipedia lookup failed: {exc}"
-
 
 def run_stock_info(ticker: str, action: str = "quote", period: str = "1mo") -> str:
     """Query Yahoo Finance via yfinance with explicit exchange, currency, and delay notice."""
@@ -407,7 +372,6 @@ def run_stock_info(ticker: str, action: str = "quote", period: str = "1mo") -> s
                 f"{delay_note}"
             )
 
-        # act == "info"
         summary = str(info.get("longBusinessSummary") or "No company summary available.")[:700]
         market_cap = info.get("marketCap")
         cap_str = f"{market_cap:,.0f} {currency}" if isinstance(market_cap, (int, float)) else "N/A"
@@ -424,7 +388,6 @@ def run_stock_info(ticker: str, action: str = "quote", period: str = "1mo") -> s
     except Exception as exc:
         logger.warning("Stock lookup failed for %s: %s", symbol, exc)
         return f"Stock lookup failed for {symbol}: {exc}"
-
 
 def create_agent_tools(
     retrieval_suite: RetrievalSuite | None = None,

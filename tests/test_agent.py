@@ -23,12 +23,6 @@ from agent.tools import (
 )
 from retrieval.models import RetrievedDocument
 
-
-# ---------------------------------------------------------------------------
-# Safe AST Calculator Tests
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("expr", "expected_suffix"),
     [
@@ -44,7 +38,6 @@ from retrieval.models import RetrievedDocument
 def test_safe_calculate_valid_expressions(expr: str, expected_suffix: str) -> None:
     out = safe_calculate(expr)
     assert out.endswith(expected_suffix)
-
 
 @pytest.mark.parametrize(
     "bad_expr",
@@ -67,12 +60,6 @@ def test_safe_calculate_blocks_unsafe_or_invalid_expressions(bad_expr: str) -> N
     with pytest.raises(UnsafeExpressionError):
         safe_calculate(bad_expr)
 
-
-# ---------------------------------------------------------------------------
-# External Tool Validation & Graceful Error Handling
-# ---------------------------------------------------------------------------
-
-
 def test_validate_ticker_rules() -> None:
     assert validate_ticker("  aapl ") == "AAPL"
     assert validate_ticker("BRK-B") == "BRK-B"
@@ -81,7 +68,6 @@ def test_validate_ticker_rules() -> None:
         validate_ticker("AAPL; DROP TABLE")
     with pytest.raises(ValueError):
         validate_ticker("TOOLONGTICKERSYMBOL123")
-
 
 def test_web_search_formats_and_labels_results() -> None:
     fake_ddgs_instance = MagicMock()
@@ -102,7 +88,6 @@ def test_web_search_formats_and_labels_results() -> None:
         empty_out = run_web_search("no hits query")
     assert "No web search results" in empty_out
 
-
 def test_wikipedia_tool_handles_success_and_missing() -> None:
     fake_page = SimpleNamespace(title="Artificial intelligence", url="https://en.wikipedia.org/wiki/Artificial_intelligence")
     with (
@@ -117,7 +102,6 @@ def test_wikipedia_tool_handles_success_and_missing() -> None:
 
     with patch("wikipedia.set_lang"), patch("wikipedia.search", return_value=[]):
         assert "No Wikipedia articles" in run_wikipedia_search("zzzz_not_real")
-
 
 def test_stock_info_includes_exchange_currency_and_delay_disclaimer() -> None:
     fake_ticker = MagicMock()
@@ -141,12 +125,6 @@ def test_stock_info_includes_exchange_currency_and_delay_disclaimer() -> None:
     bad = run_stock_info("AAPL; rm -rf /")
     assert "validation error" in bad.lower()
 
-
-# ---------------------------------------------------------------------------
-# LangGraph Workflow, Routing, Multi-tool, Timeout & Loop Limits
-# ---------------------------------------------------------------------------
-
-
 class ScriptedToolLLM:
     """Deterministic LLM stub returning scripted AIMessages in sequence."""
 
@@ -162,7 +140,6 @@ class ScriptedToolLLM:
         self.calls += 1
         return self._script[idx]
 
-
 def _make_stub_suite():
     doc = RetrievedDocument("c1", "Cloud computing provides elastic compute.", "handbook.pdf", 10, 0.91, 1, "hybrid_rerank")
     retriever = MagicMock()
@@ -172,7 +149,6 @@ def _make_stub_suite():
     suite.get.return_value = retriever
     return suite
 
-
 def test_agent_direct_answer_skips_tools() -> None:
     llm = ScriptedToolLLM([AIMessage(content="RAG combines retrieval with generation.")])
     tools = create_agent_tools(_make_stub_suite())
@@ -181,7 +157,6 @@ def test_agent_direct_answer_skips_tools() -> None:
     assert turn.answer == "RAG combines retrieval with generation."
     assert turn.tool_trace == []
     assert turn.tool_calls_made == 0
-
 
 def test_agent_executes_document_search_and_captures_citations() -> None:
     llm = ScriptedToolLLM(
@@ -203,7 +178,6 @@ def test_agent_executes_document_search_and_captures_citations() -> None:
     assert turn.retrieved_sources[0]["source"] == "handbook.pdf"
     assert turn.retrieved_sources[0]["page"] == 10
 
-
 def test_agent_executes_calculator_and_unknown_tool_safely() -> None:
     llm = ScriptedToolLLM(
         [
@@ -224,7 +198,6 @@ def test_agent_executes_calculator_and_unknown_tool_safely() -> None:
     assert statuses["calculator"] == "ok"
     assert statuses["nonexistent_tool"] == "invalid_tool"
     assert "600" in turn.tool_trace[0]["output_preview"]
-
 
 def test_agent_enforces_max_tool_call_limit_no_infinite_loop() -> None:
     class LoopingLLM:
@@ -256,7 +229,6 @@ def test_agent_enforces_max_tool_call_limit_no_infinite_loop() -> None:
     assert turn.tool_calls_made == 2
     assert "Reached budget" in turn.answer
 
-
 def test_agent_tool_timeout_handled_gracefully() -> None:
     def _slow(x: str) -> str:
         time.sleep(2.0)
@@ -276,7 +248,6 @@ def test_agent_tool_timeout_handled_gracefully() -> None:
     assert turn.tool_trace[0]["status"] == "timeout"
     assert "timed out" in turn.answer.lower()
 
-
 def test_twenty_query_suite_integrity() -> None:
     assert len(AGENT_TEST_QUERIES) == 20
     assert len({q.id for q in AGENT_TEST_QUERIES}) == 20
@@ -284,7 +255,6 @@ def test_twenty_query_suite_integrity() -> None:
     assert _check_match(["none"], ["web_search"]) is False
     assert _check_match(["document_search", "web_search"], ["document_search", "web_search"]) is True
     assert _check_match(["document_search", "web_search"], ["document_search"]) is False
-
 
 def test_compact_messages_for_budget_prevents_tpm_overflow() -> None:
     from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
@@ -306,14 +276,12 @@ def test_compact_messages_for_budget_prevents_tpm_overflow() -> None:
     compacted = _compact_messages_for_budget(
         messages, max_total_chars=14000, max_current_tool_chars=7500
     )
-    # Old tool payload compacted, current turn preserved (capped at 7500), pairing intact!
     assert len(compacted[3].content) < 200
     assert compacted[3].tool_call_id == "c1"
     assert len(compacted[-1].content) <= 7600
     assert compacted[-1].tool_call_id == "c2"
     total_chars = sum(len(str(m.content)) for m in compacted)
     assert total_chars < 10000
-
 
 def test_build_system_prompt_and_zero_tools_direct_mode() -> None:
     from agent.nodes import build_system_prompt

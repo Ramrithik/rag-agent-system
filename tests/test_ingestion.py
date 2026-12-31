@@ -30,7 +30,6 @@ from retrieval.rag_chain import (
 )
 from retrieval.vector_store import VectorStore
 
-
 class DeterministicHashEmbedder:
     """Fast, offline deterministic bag-of-words hash embedder for unit tests."""
 
@@ -58,7 +57,6 @@ class DeterministicHashEmbedder:
     def embed_query(self, query: str) -> list[float]:
         return self._embed(query)
 
-
 def _build_pdf(path: Path, pages: list[str | None]) -> Path:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -70,7 +68,6 @@ def _build_pdf(path: Path, pages: list[str | None]) -> Path:
     pdf.output(str(path))
     return path
 
-
 def _make_settings(tmp_path: Path) -> Settings:
     return Settings(
         data_dir=tmp_path / "data",
@@ -81,11 +78,9 @@ def _make_settings(tmp_path: Path) -> Settings:
         chunk_overlap_tokens=20,
     )
 
-
 def test_sanitize_filename_blocks_traversal() -> None:
     assert sanitize_filename("../../secret/my report?.pdf") == "my report_.pdf"
     assert sanitize_filename("notes") == "notes.pdf"
-
 
 def test_validate_pdf_rejects_bad_inputs() -> None:
     with pytest.raises(PDFValidationError, match="Only .pdf"):
@@ -96,7 +91,6 @@ def test_validate_pdf_rejects_bad_inputs() -> None:
         validate_pdf_bytes(b"not a real pdf payload", "fake.pdf")
     with pytest.raises(PDFValidationError, match="limit"):
         validate_pdf_bytes(b"%PDF-1.4" + b"a" * (2 * 1024 * 1024), "big.pdf", max_size_mb=1)
-
 
 def test_pdf_loader_preserves_page_numbers_and_skips_empty_pages(tmp_path: Path) -> None:
     pdf_path = _build_pdf(
@@ -115,13 +109,11 @@ def test_pdf_loader_preserves_page_numbers_and_skips_empty_pages(tmp_path: Path)
     assert "cloud computing" in res.pages[0].text
     assert "BM25" in res.pages[1].text
 
-
 def test_corrupted_pdf_raises_pdf_load_error(tmp_path: Path) -> None:
     bad = tmp_path / "corrupt.pdf"
     bad.write_bytes(b"%PDF-1.7\n<<<totally corrupted binary garbage>>>")
     with pytest.raises(PDFLoadError):
         load_pdf_file(bad)
-
 
 def test_clean_text_normalizes_whitespace_and_hyphenation() -> None:
     raw = "Intro-\nduction\x00   to   \u00a0RAG.\r\n\r\n\r\n\r\nSecond   line."
@@ -130,7 +122,6 @@ def test_clean_text_normalizes_whitespace_and_hyphenation() -> None:
     assert "Introduction to RAG." in cleaned
     assert "\n\n\n" not in cleaned
     assert cleaned.endswith("Second line.")
-
 
 def test_chunker_respects_token_limit_and_preserves_metadata(tmp_path: Path) -> None:
     long_text = " ".join(
@@ -157,11 +148,9 @@ def test_chunker_respects_token_limit_and_preserves_metadata(tmp_path: Path) -> 
         assert chunk.metadata["chunk_id"] == chunk.chunk_id
         assert tokenizer.count_tokens(chunk.text) <= 496
 
-
 def test_chunker_rejects_oversized_chunk_setting() -> None:
     with pytest.raises(ValueError, match="exceeds safe limit"):
         DocumentChunker(chunk_size_tokens=510, chunk_overlap_tokens=50, embedding_max_tokens=512)
-
 
 def test_vector_store_persist_dedup_search_and_delete(tmp_path: Path) -> None:
     settings = _make_settings(tmp_path)
@@ -188,12 +177,10 @@ def test_vector_store_persist_dedup_search_and_delete(tmp_path: Path) -> None:
     assert first.chunk_count == 2
     assert store.count == 2
 
-    # Duplicate upload skipped
     dup = pipeline.ingest_bytes(pdf_bytes, "rag_guide_copy.pdf")
     assert dup.status == "duplicate_skipped"
     assert store.count == 2
 
-    # Persistence check: reload store from disk
     reloaded_store = VectorStore(settings.chroma_db_dir, embedder, collection_name="test_col")
     assert reloaded_store.count == 2
     retriever = DenseRetriever(reloaded_store, default_top_k=2)
@@ -202,12 +189,10 @@ def test_vector_store_persist_dedup_search_and_delete(tmp_path: Path) -> None:
     assert hits[0].source == "rag_guide.pdf"
     assert hits[0].page == 1
 
-    # Delete by source removes chunks, manifest, and upload
     delete_report = pipeline.delete_document("rag_guide.pdf")
     assert delete_report["deleted_chunks"] == 2
     assert reloaded_store.count == 0
     assert reloaded_store.list_documents() == []
-
 
 def test_grounded_rag_answer_and_unanswerable(tmp_path: Path) -> None:
     settings = _make_settings(tmp_path)
@@ -231,7 +216,6 @@ def test_grounded_rag_answer_and_unanswerable(tmp_path: Path) -> None:
             assert "<document_context>" in messages[1].content
             return SimpleNamespace(content="RRF merges ranked lists (handbook.pdf, p. 1).")
 
-    # Empty store -> explicit insufficient context without invoking LLM
     fake_llm = FakeLLM()
     empty_resp = generate_grounded_answer("What is RRF?", retriever, fake_llm)
     assert empty_resp.insufficient_context is True

@@ -8,7 +8,6 @@ from fpdf import FPDF
 
 SAMPLE_CORPUS_FILENAME = "ai_rag_cloud_handbook.pdf"
 
-# Each entry maps cleanly to one PDF page (exact page numbers match eval_dataset.py).
 HANDBOOK_PAGES: list[tuple[str, str]] = [
     (
         "Chapter 1: Foundations of Retrieval-Augmented Generation (RAG)",
@@ -203,7 +202,6 @@ HANDBOOK_PAGES: list[tuple[str, str]] = [
     ),
 ]
 
-
 def build_sample_corpus_pdf(output_path: Path | str | None = None) -> Path:
     """Generate the 10-page reference PDF handbook used for evaluation and demos."""
     target = (
@@ -233,7 +231,6 @@ def build_sample_corpus_pdf(output_path: Path | str | None = None) -> Path:
 
     pdf.output(str(target))
     return target
-
 
 if __name__ == "__main__":
     created = build_sample_corpus_pdf()

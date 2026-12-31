@@ -44,7 +44,6 @@ STARTER_PROMPTS = [
     "What is the difference between BM25 and vector search?",
 ]
 
-
 def inject_custom_css() -> None:
     """Apply clean, modern dark research-assistant styling."""
     st.markdown(
@@ -93,7 +92,6 @@ def inject_custom_css() -> None:
         unsafe_allow_html=True,
     )
 
-
 def render_tool_pills(tool_trace: list[dict[str, Any]]) -> None:
     """Render compact badges for tools that were actually executed in this turn."""
     if not tool_trace:
@@ -113,7 +111,6 @@ def render_tool_pills(tool_trace: list[dict[str, Any]]) -> None:
         )
     st.markdown("".join(pills), unsafe_allow_html=True)
 
-
 def render_tool_details(tool_trace: list[dict[str, Any]]) -> None:
     """Expandable raw tool output view strictly separated from final synthesized answer."""
     if not tool_trace:
@@ -125,7 +122,6 @@ def render_tool_details(tool_trace: list[dict[str, Any]]) -> None:
             if entry.get("args"):
                 st.caption(f"Arguments: `{entry['args']}`")
             st.code(str(entry.get("output_preview", "")), language="text")
-
 
 def render_sources(sources: list[dict[str, Any]]) -> None:
     """Collapsible citation drawer displaying filename, page number, scores, and excerpt."""
@@ -147,7 +143,6 @@ def render_sources(sources: list[dict[str, Any]]) -> None:
                 f"</div>",
                 unsafe_allow_html=True,
             )
-
 
 def _auto_ingest_uploads(services: AppServices, uploaded_files: list[Any] | None) -> None:
     """Automatically ingest newly selected PDFs once per upload file_id."""
@@ -178,7 +173,6 @@ def _auto_ingest_uploads(services: AppServices, uploaded_files: list[Any] | None
     if did_change:
         st.rerun()
 
-
 def _render_upload_feedback() -> None:
     for level, msg in st.session_state.get("last_upload_messages", []):
         if level == "success":
@@ -188,13 +182,11 @@ def _render_upload_feedback() -> None:
         else:
             st.error(msg)
 
-
 STRATEGY_THREAD_TITLES = {
     "dense": "Dense",
     "hybrid": "Hybrid (RRF)",
     "hybrid_rerank": "Hybrid + Reranker",
 }
-
 
 def render_sidebar(services: AppServices) -> tuple[str, int, str, str | None]:
     """Render sidebar supporting multiple independent conversations per retrieval strategy."""
@@ -231,7 +223,6 @@ def render_sidebar(services: AppServices) -> tuple[str, int, str, str | None]:
             help="Each strategy keeps its own separate list of conversations.",
         )
 
-        # Counts across all three strategies for instant visibility.
         all_threads = services.memory.list_threads()
         counts_by_mode = {m: 0 for m in mode_keys}
         for item in all_threads:
@@ -242,7 +233,6 @@ def render_sidebar(services: AppServices) -> tuple[str, int, str, str | None]:
             " · ".join(f"{STRATEGY_THREAD_TITLES[m]}: **{counts_by_mode[m]}**" for m in mode_keys)
         )
 
-        # Ensure the active thread always belongs to the currently selected strategy.
         strategy_threads = [
             t for t in all_threads if str(t.get("retrieval_mode", "")).lower() == retrieval_mode
         ]
@@ -355,7 +345,6 @@ def render_sidebar(services: AppServices) -> tuple[str, int, str, str | None]:
 
     return retrieval_mode, top_k, active_tid, source_filter
 
-
 SOURCE_TOOL_OPTIONS: dict[str, str] = {
     "document_search": "📄 Documents",
     "web_search": "🌐 Web Search",
@@ -363,7 +352,6 @@ SOURCE_TOOL_OPTIONS: dict[str, str] = {
     "stock_info": "📈 Stocks",
     "calculator": "🧮 Calculator",
 }
-
 
 def render_source_selector() -> list[str]:
     """Render multi-select source toggle pills directly below the search bar."""
@@ -401,7 +389,6 @@ def render_source_selector() -> list[str]:
         st.caption("Active sources: **None (Direct chat mode)**  ·  Click chips above to enable documents, web, Wikipedia, stocks, or calculator.")
     return enabled
 
-
 def render_pdf_uploader(services: AppServices) -> None:
     """Always-open PDF upload panel inside Research Chat supporting auto-ingest."""
     with st.expander("📄 Upload Your Own PDF(s) from Anywhere", expanded=True):
@@ -419,7 +406,6 @@ def render_pdf_uploader(services: AppServices) -> None:
         _auto_ingest_uploads(services, uploaded_files)
         _render_upload_feedback()
 
-
 def render_evaluation_dashboard(services: AppServices) -> None:
     """Render actual saved RAGAS, retrieval-only, agent routing, and session latency metrics."""
     st.markdown("### 📊 Evaluation & Benchmark Dashboard")
@@ -427,7 +413,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
 
     results_dir: Path = services.settings.eval_results_dir
 
-    # --- Live Session Latency ---
     session_lat = services.memory.get_latency_summary()
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Measured Chat Turns", str(session_lat["count"]))
@@ -437,7 +422,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
 
     st.divider()
 
-    # --- Retrieval-Only Benchmark ---
     ret_bench_path = results_dir / "retrieval_only_benchmark.csv"
     st.markdown("#### 1. Retrieval-Only Benchmark (Hit@K, MRR@K & Latency)")
     if ret_bench_path.is_file():
@@ -476,7 +460,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
 
     st.divider()
 
-    # --- RAGAS Evaluation Comparison ---
     st.markdown("#### 2. RAGAS LLM-Judge Evaluation & Retrieval Comparison")
     ragas_files = [p for p in list_saved_evaluations(results_dir) if p.name.startswith("ragas_")]
     if ragas_files:
@@ -535,7 +518,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
 
     st.divider()
 
-    # --- Agent 20-Query Tool Selection Results ---
     st.markdown("#### 3. LangGraph Agent 20-Query Tool Selection Suite")
     agent_csv = results_dir / "agent_tool_selection_results.csv"
     if agent_csv.is_file():
@@ -550,7 +532,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
 
     st.divider()
 
-    # --- Saved CSV History Explorer ---
     st.markdown("#### 4. Evaluation History Explorer")
     all_csvs = list_saved_evaluations(results_dir)
     if all_csvs:
@@ -563,7 +544,6 @@ def render_evaluation_dashboard(services: AppServices) -> None:
                 st.error(f"Could not read {chosen.name}: {exc}")
     else:
         st.caption("No CSV files in `eval/results/` yet.")
-
 
 def render_diagnostics_tab(services: AppServices) -> None:
     """Render safe non-secret system diagnostics and security checklist."""

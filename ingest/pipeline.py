@@ -25,12 +25,11 @@ from retrieval.vector_store import VectorStore
 
 logger = logging.getLogger("rag_agent_system.ingest.pipeline")
 
-
 @dataclass(frozen=True)
 class IngestionResult:
     """Summary returned after ingesting a PDF document."""
 
-    status: str  # "ingested", "duplicate_skipped", "no_text", "failed"
+    status: str
     source: str
     file_hash: str
     total_pages: int
@@ -40,7 +39,6 @@ class IngestionResult:
     message: str
     saved_path: Path | None = None
     manifest_path: Path | None = None
-
 
 class IngestionPipeline:
     """Validates, loads, cleans, chunks, embeds, and stores uploaded PDFs."""

@@ -18,7 +18,6 @@ logger = logging.getLogger("rag_agent_system.retrieval.bm25")
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._%+-]*")
 
-
 def tokenize_for_bm25(text: str) -> list[str]:
     """Tokenize text preserving acronyms, error codes, and hyphenated model IDs."""
     if not text:
@@ -30,13 +29,11 @@ def tokenize_for_bm25(text: str) -> list[str]:
         if not cleaned:
             continue
         tokens.append(cleaned)
-        # Also emit sub-parts for hyphenated/slashed identifiers (e.g., bge-small -> bge, small)
         if "-" in cleaned or "." in cleaned:
             for part in re.split(r"[-.]", cleaned):
                 if len(part) >= 2 and part != cleaned:
                     tokens.append(part)
     return tokens
-
 
 class BM25Retriever:
     """In-memory BM25Okapi retriever synced from a VectorStore or chunk list."""
@@ -90,7 +87,6 @@ class BM25Retriever:
                 self._bm25 = None
                 return
             tokenized_corpus = [self._tokenizer(c.text) for c in self._chunks]
-            # Handle edge case where all chunks tokenize to empty lists
             if not any(tokenized_corpus):
                 self._bm25 = None
                 return

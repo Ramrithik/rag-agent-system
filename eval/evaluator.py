@@ -26,18 +26,16 @@ from retrieval.rag_chain import RetrieverProtocol, generate_grounded_answer
 
 logger = logging.getLogger("rag_agent_system.eval.evaluator")
 
-
 @dataclass
 class EvaluationRunResult:
     """Output bundle from evaluating a single retrieval configuration."""
 
     config_name: str
-    status: str  # "ok", "partial", "failed"
+    status: str
     csv_path: Path
     dataframe: pd.DataFrame
     summary: dict[str, Any]
     error_message: str = ""
-
 
 def _build_ragas_components(
     settings: Settings,
@@ -57,7 +55,6 @@ def _build_ragas_components(
         Faithfulness,
     )
 
-    # Groq exposes an OpenAI-compatible chat completions endpoint.
     async_client = AsyncOpenAI(
         api_key=settings.groq_api_key,
         base_url="https://api.groq.com/openai/v1",
@@ -84,7 +81,6 @@ def _build_ragas_components(
             llm=judge_llm, embeddings=embeddings, strictness=max(1, relevancy_strictness)
         ),
     }
-
 
 async def _score_sample_async(
     metrics: dict[str, Any],
@@ -151,7 +147,6 @@ async def _score_sample_async(
             errors.append(f"{name}: {exc}")
     return scores, errors
 
-
 def _save_failed_run(
     config_name: str,
     samples: list[EvalSample],
@@ -198,7 +193,6 @@ def _save_failed_run(
         summary=summarize_results_df(df),
         error_message=error_message,
     )
-
 
 def evaluate_retriever(
     *,
@@ -342,7 +336,6 @@ def evaluate_retriever(
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
         rows.append(row_record)
-        # Incremental flush after every question so no completed work is ever lost.
         pd.DataFrame(rows, columns=REQUIRED_RESULT_COLUMNS).to_csv(csv_path, index=False, encoding="utf-8")
         print(
             f"[{config_name}] [{idx:02d}/{total:02d}] {sample.id} ({status}) "
@@ -373,7 +366,6 @@ def evaluate_retriever(
         summary=summary,
         error_message="" if overall_status == "ok" else f"{summary['failed']}/{total} rows had errors.",
     )
-
 
 def benchmark_configurations(
     *,
@@ -419,7 +411,6 @@ def benchmark_configurations(
     md_path = settings.eval_results_dir / f"retrieval_comparison_{stamp}.md"
     md_path.write_text(comparison_table_to_markdown(comparison_df) + "\n", encoding="utf-8")
     return results, comparison_df, comp_path
-
 
 def run_cli_benchmark(
     *,
@@ -488,7 +479,6 @@ def run_cli_benchmark(
     )
     print(f"\nComparison saved to: {comp_path}\n")
     print(comparison_table_to_markdown(comp_df))
-
 
 if __name__ == "__main__":
     import argparse

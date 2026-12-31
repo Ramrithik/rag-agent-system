@@ -14,7 +14,6 @@ from config import Settings, configure_langsmith, create_groq_llm, get_settings,
 from ingest.pipeline import IngestionPipeline
 from retrieval.factory import RetrievalSuite, build_retrieval_suite
 
-
 @dataclass
 class AppServices:
     """Shared backend resources cached per Streamlit server process."""
@@ -52,7 +51,6 @@ class AppServices:
             tool_timeout_seconds=self.settings.tool_timeout_seconds,
         )
 
-
 @st.cache_resource(show_spinner="Initializing RAG engine, embeddings, and memory...")
 def get_app_services() -> AppServices:
     """Initialize settings, logging, ChromaDB, BM25, reranker, and SQLite memory once."""
@@ -63,8 +61,6 @@ def get_app_services() -> AppServices:
     langsmith_active = configure_langsmith(settings)
     settings.ensure_directories()
 
-    # Pre-import ML libraries sequentially on startup so hot-reloads or parallel
-    # uploads never trigger accelerate/transformers circular-import races.
     warmup_ml_imports()
 
     suite = build_retrieval_suite(settings)

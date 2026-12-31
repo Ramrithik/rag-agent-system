@@ -18,25 +18,21 @@ logger = logging.getLogger("rag_agent_system.ingest.pdf_loader")
 _SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._ -]+")
 _PDF_MAGIC = b"%PDF-"
 
-
 class PDFValidationError(ValueError):
     """Raised when an uploaded or supplied file fails PDF validation checks."""
 
-
 class PDFLoadError(RuntimeError):
     """Raised when a PDF cannot be parsed or decrypted safely."""
-
 
 @dataclass(frozen=True)
 class PageDocument:
     """Extracted text and provenance metadata for a single PDF page."""
 
     source: str
-    page: int  # 1-indexed page number
+    page: int
     text: str
     file_hash: str
     total_pages: int
-
 
 @dataclass(frozen=True)
 class PDFLoadResult:
@@ -47,7 +43,6 @@ class PDFLoadResult:
     total_pages: int
     pages: list[PageDocument]
     empty_pages: list[int]
-
 
 def sanitize_filename(filename: str) -> str:
     """Strip directory components and unsafe characters while keeping readability."""
@@ -61,11 +56,9 @@ def sanitize_filename(filename: str) -> str:
         cleaned = f"{cleaned}.pdf"
     return cleaned[:180]
 
-
 def compute_sha256(data: bytes) -> str:
     """Return hex SHA-256 digest of raw PDF bytes."""
     return hashlib.sha256(data).hexdigest()
-
 
 def validate_pdf_bytes(data: bytes, filename: str, max_size_mb: int = 25) -> str:
     """Validate extension, non-empty payload, size limit, and PDF magic header."""
@@ -85,7 +78,6 @@ def validate_pdf_bytes(data: bytes, filename: str, max_size_mb: int = 25) -> str
         )
     return sanitize_filename(filename)
 
-
 def save_uploaded_pdf(
     file_bytes: bytes,
     filename: str,
@@ -104,7 +96,6 @@ def save_uploaded_pdf(
         raise PDFValidationError("Invalid upload destination path detected.")
     target.write_bytes(file_bytes)
     return target, safe_name, file_hash
-
 
 def _extract_from_bytes(
     data: bytes,
@@ -186,7 +177,6 @@ def _extract_from_bytes(
         empty_pages=empty_pages,
     )
 
-
 def load_pdf_file(
     path: Path | str,
     *,
@@ -204,7 +194,6 @@ def load_pdf_file(
         max_size_mb=max_size_mb,
         max_pages=max_pages,
     )
-
 
 def load_pdf_stream(
     stream: BinaryIO,

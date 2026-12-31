@@ -14,7 +14,6 @@ from dotenv import load_dotenv
 PROJECT_ROOT: Path = Path(__file__).resolve().parent
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
-
 def _load_streamlit_secrets() -> None:
     """Populate missing env vars from Streamlit Community Cloud secrets when running there."""
     try:
@@ -26,9 +25,7 @@ def _load_streamlit_secrets() -> None:
             if isinstance(value, (str, int, float, bool)) and key not in os.environ:
                 os.environ[key] = str(value)
     except Exception:
-        # Safe no-op when running outside Streamlit or when no secrets.toml exists.
         return
-
 
 _load_streamlit_secrets()
 
@@ -37,12 +34,10 @@ _KEY_PATTERN = re.compile(
     r"(gsk_[A-Za-z0-9]{10,}|lsv2_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9_-]{10,})"
 )
 
-
 def _resolve_path(raw: str, base: Path = PROJECT_ROOT) -> Path:
     """Resolve a path relative to project root if not already absolute."""
     p = Path(raw)
     return p if p.is_absolute() else (base / p).resolve()
-
 
 def _get_int(name: str, default: int, minimum: int = 0) -> int:
     raw = os.getenv(name)
@@ -56,7 +51,6 @@ def _get_int(name: str, default: int, minimum: int = 0) -> int:
         raise ValueError(f"Environment variable {name} must be >= {minimum}, got {val}.")
     return val
 
-
 def _get_float(name: str, default: float, minimum: float = 0.0) -> float:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
@@ -69,13 +63,11 @@ def _get_float(name: str, default: float, minimum: float = 0.0) -> float:
         raise ValueError(f"Environment variable {name} must be >= {minimum}, got {val}.")
     return val
 
-
 def _get_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
         return default
     return raw.strip().lower() in ("1", "true", "yes", "on")
-
 
 class SecretRedactingFilter(logging.Filter):
     """Logging filter that strips known API key patterns and configured secrets."""
@@ -106,12 +98,10 @@ class SecretRedactingFilter(logging.Filter):
                 }
         return True
 
-
 @dataclass(frozen=True)
 class Settings:
     """Application settings loaded from environment variables and defaults."""
 
-    # LLM
     groq_api_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", "").strip())
     groq_model: str = field(
         default_factory=lambda: os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
@@ -123,7 +113,6 @@ class Settings:
     )
     groq_max_retries: int = field(default_factory=lambda: _get_int("GROQ_MAX_RETRIES", 2, minimum=0))
 
-    # LangSmith / Observability
     langchain_api_key: str = field(
         default_factory=lambda: (
             os.getenv("LANGCHAIN_API_KEY", "").strip()
@@ -138,7 +127,6 @@ class Settings:
         or "Advanced-RAG-Agent"
     )
 
-    # Embeddings & Chunking
     embedding_model_name: str = field(
         default_factory=lambda: os.getenv("EMBEDDING_MODEL_NAME", "BAAI/bge-small-en-v1.5").strip()
     )
@@ -152,7 +140,6 @@ class Settings:
     max_pdf_size_mb: int = field(default_factory=lambda: _get_int("MAX_PDF_SIZE_MB", 25, minimum=1))
     max_pdf_pages: int = field(default_factory=lambda: _get_int("MAX_PDF_PAGES", 500, minimum=1))
 
-    # Retrieval & Reranking
     chroma_collection_name: str = field(
         default_factory=lambda: os.getenv("CHROMA_COLLECTION_NAME", "rag_documents").strip()
         or "rag_documents"
@@ -174,7 +161,6 @@ class Settings:
         default_factory=lambda: _get_int("RERANKER_BATCH_SIZE", 16, minimum=1)
     )
 
-    # Agent safety
     agent_max_tool_calls: int = field(
         default_factory=lambda: _get_int("AGENT_MAX_TOOL_CALLS", 6, minimum=1)
     )
@@ -188,7 +174,6 @@ class Settings:
         default_factory=lambda: _get_int("WEB_SEARCH_MAX_RESULTS", 5, minimum=1)
     )
 
-    # Paths
     data_dir: Path = field(default_factory=lambda: _resolve_path(os.getenv("DATA_DIR", "data")))
     chroma_db_dir: Path = field(
         default_factory=lambda: _resolve_path(os.getenv("CHROMA_DB_DIR", "chroma_db"))
@@ -290,13 +275,11 @@ class Settings:
             "agent_max_iterations": self.agent_max_iterations,
         }
 
-
 def get_settings(reload_env: bool = False) -> Settings:
     """Return a Settings instance, optionally reloading .env first."""
     if reload_env:
         load_dotenv(PROJECT_ROOT / ".env", override=True)
     return Settings()
-
 
 def setup_logging(settings: Settings | None = None) -> logging.Logger:
     """Configure application logging with secret redaction."""
@@ -320,7 +303,6 @@ def setup_logging(settings: Settings | None = None) -> logging.Logger:
         handler.addFilter(redactor)
 
     return logging.getLogger("rag_agent_system")
-
 
 def configure_langsmith(settings: Settings | None = None) -> bool:
     """Enable LangSmith tracing only when a valid API key is present.
@@ -351,7 +333,6 @@ def configure_langsmith(settings: Settings | None = None) -> bool:
     os.environ["LANGSMITH_TRACING"] = "false"
     return False
 
-
 def create_groq_llm(
     settings: Settings | None = None,
     *,
@@ -381,7 +362,6 @@ def create_groq_llm(
         kwargs["max_tokens"] = max_tokens
     return ChatGroq(**kwargs)
 
-
 def run_groq_smoke_test(prompt: str = "Reply with a single short sentence confirming you are online.") -> str:
     """Run a single Groq API smoke test and return the model response text."""
     cfg = get_settings()
@@ -390,7 +370,6 @@ def run_groq_smoke_test(prompt: str = "Reply with a single short sentence confir
     llm = create_groq_llm(cfg)
     response = llm.invoke(prompt)
     return str(getattr(response, "content", response))
-
 
 if __name__ == "__main__":
     import argparse

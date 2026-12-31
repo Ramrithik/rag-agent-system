@@ -18,10 +18,8 @@ from eval.metrics import compute_latency_stats
 
 logger = logging.getLogger("rag_agent_system.agent.memory")
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
 
 class MemoryManager:
     """Manages isolated chat threads, SQLite checkpoints, and latency telemetry."""
@@ -264,7 +262,6 @@ class MemoryManager:
             self._conn.execute("DELETE FROM turn_metadata WHERE thread_id = ?", (thread_id,))
             self._conn.execute("DELETE FROM latency_events WHERE thread_id = ?", (thread_id,))
             self._conn.execute("DELETE FROM conversations WHERE thread_id = ?", (thread_id,))
-            # Clean LangGraph checkpoint tables if present.
             for table in ("checkpoints", "writes"):
                 try:
                     self._conn.execute(f"DELETE FROM {table} WHERE thread_id = ?", (thread_id,))

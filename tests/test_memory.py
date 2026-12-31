@@ -9,7 +9,6 @@ from langchain_core.messages import AIMessage
 from agent.graph import build_agent_graph, invoke_agent
 from agent.memory import MemoryManager
 
-
 class MemoryEchoLLM:
     """Remembers what the user said earlier in the thread to prove state restoration."""
 
@@ -22,12 +21,10 @@ class MemoryEchoLLM:
             return AIMessage(content=f"Noted: {user_msgs[0]}")
         return AIMessage(content=f"Earlier you said: '{user_msgs[0]}'. Now: '{user_msgs[-1]}'.")
 
-
 def test_memory_persists_across_restart_and_isolates_threads(tmp_path: Path) -> None:
     db_file = tmp_path / "agent_memory.sqlite"
     llm = MemoryEchoLLM()
 
-    # Session 1: create two separate threads and write distinct facts
     with MemoryManager(db_file) as mem1:
         graph1 = build_agent_graph(llm, [], checkpointer=mem1.checkpointer)
         tid_alice = mem1.create_thread(title="New Chat")
@@ -52,7 +49,6 @@ def test_memory_persists_across_restart_and_isolates_threads(tmp_path: Path) -> 
             retrieval_mode="dense",
         )
 
-    # Simulated full application restart: open brand new MemoryManager + graph
     with MemoryManager(db_file) as mem2:
         graph2 = build_agent_graph(llm, [], checkpointer=mem2.checkpointer)
         threads = mem2.list_threads()
@@ -60,32 +56,27 @@ def test_memory_persists_across_restart_and_isolates_threads(tmp_path: Path) -> 
 
         alice_follow = invoke_agent(graph2, "What is my favorite database?", thread_id=tid_alice)
         assert "ChromaDB" in alice_follow.answer
-        assert "Python" not in alice_follow.answer  # No cross-thread leakage!
+        assert "Python" not in alice_follow.answer
 
         bob_follow = invoke_agent(graph2, "What is my favorite language?", thread_id=tid_bob)
         assert "Python" in bob_follow.answer
         assert "ChromaDB" not in bob_follow.answer
 
-        # Checkpoint state API
         cp_msgs = mem2.get_checkpoint_messages(graph2, tid_alice)
-        assert len(cp_msgs) == 4  # 2 human + 2 AI
+        assert len(cp_msgs) == 4
 
-        # Rich history & auto-generated titles
         alice_hist = mem2.get_turn_history(tid_alice)
         assert len(alice_hist) == 2
         assert "ChromaDB" in mem2.get_thread(tid_alice)["title"]
 
-        # Actual measured latency summary
         lat = mem2.get_latency_summary()
         assert lat["count"] == 2
         assert lat["p50_ms"] >= 0.0
         assert lat["p95_ms"] >= lat["p50_ms"]
 
-        # Delete thread removes metadata + checkpoints
         mem2.delete_thread(tid_bob)
         assert len(mem2.list_threads()) == 1
         assert mem2.get_checkpoint_messages(graph2, tid_bob) == []
-
 
 def test_multiple_conversations_per_strategy(tmp_path: Path) -> None:
     db_file = tmp_path / "strategy_memory.sqlite"
@@ -108,10 +99,8 @@ def test_multiple_conversations_per_strategy(tmp_path: Path) -> None:
         invoke_agent(graph, "Dense chat two secret", thread_id=d2)
         mem.record_turn(d2, user_query="Dense chat two secret", assistant_answer="Saved 2", retrieval_mode="dense")
 
-        # Deleting one Dense conversation preserves the other Dense conversation and all other strategies.
         mem.delete_thread(d1)
         assert [t["thread_id"] for t in mem.list_threads(retrieval_mode="dense")] == [d2]
         assert len(mem.list_threads(retrieval_mode="hybrid")) == 2
         assert len(mem.list_threads(retrieval_mode="hybrid_rerank")) == 1
-
 

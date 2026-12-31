@@ -10,15 +10,13 @@ from typing import Any
 
 import pandas as pd
 
-
 @dataclass(frozen=True)
 class AgentTestQuery:
     """Single agent routing/tool-selection benchmark case."""
 
     id: str
     query: str
-    expected_tools: list[str]  # Use ["none"] for direct-answer conceptual queries
-
+    expected_tools: list[str]
 
 AGENT_TEST_QUERIES: list[AgentTestQuery] = [
     AgentTestQuery("A01", "What is RAG?", ["none"]),
@@ -43,14 +41,12 @@ AGENT_TEST_QUERIES: list[AgentTestQuery] = [
     AgentTestQuery("A20", "In plain terms, why do transformers use self-attention?", ["none"]),
 ]
 
-
 def _check_match(expected: list[str], actual: list[str]) -> bool:
     exp_set = set(expected)
     act_set = set(actual)
     if exp_set == {"none"}:
         return len(act_set) == 0
     return exp_set.issubset(act_set)
-
 
 def run_agent_tool_suite(
     *,
@@ -144,7 +140,6 @@ def run_agent_tool_suite(
     df = pd.DataFrame(rows)
     df.to_csv(csv_path, index=False, encoding="utf-8")
     return df, csv_path
-
 
 if __name__ == "__main__":
     df, path = run_agent_tool_suite()

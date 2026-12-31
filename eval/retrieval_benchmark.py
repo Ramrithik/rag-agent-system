@@ -22,7 +22,6 @@ from eval.metrics import compute_latency_stats
 from ingest.pipeline import IngestionPipeline
 from retrieval.factory import build_retrieval_suite
 
-
 def run_retrieval_only_benchmark(
     *,
     top_k: int = 5,
@@ -53,7 +52,6 @@ def run_retrieval_only_benchmark(
     samples = [s for s in (load_dataset(dataset_path) if dataset_path else load_dataset()) if s.answerable]
     print(f"Benchmarking {len(samples)} answerable questions (top_k={top_k}, candidate_k={cfg.hybrid_candidate_k})...")
 
-    # Warm up models once so cold-start load time does not distort query latency percentiles.
     for mode in ("dense", "hybrid", "hybrid_rerank"):
         _ = suite.get(mode).retrieve("What is RAG?", top_k=top_k)
 
@@ -154,7 +152,6 @@ def run_retrieval_only_benchmark(
     md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
     return summary_df, summary_path
-
 
 if __name__ == "__main__":
     df, path = run_retrieval_only_benchmark(top_k=5)

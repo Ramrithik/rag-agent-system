@@ -11,7 +11,6 @@ EVAL_DIR = Path(__file__).resolve().parent
 DEFAULT_DATASET_JSON = EVAL_DIR / "eval_dataset.json"
 DEFAULT_DATASET_CSV = EVAL_DIR / "eval_dataset.csv"
 
-
 @dataclass(frozen=True)
 class EvalSample:
     """Single evaluation question-answer pair with ground-truth provenance."""
@@ -19,14 +18,12 @@ class EvalSample:
     id: str
     question: str
     expected_answer: str
-    category: str  # easy, medium, difficult, multi_page, contextual, unanswerable
-    difficulty: str  # easy, medium, hard
+    category: str
+    difficulty: str
     source_pages: list[int]
     answerable: bool = True
 
-
 DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
-    # --- EASY (8) ---
     EvalSample(
         id="Q01",
         question="What does RAG stand for and what two components does it combine?",
@@ -94,7 +91,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
         difficulty="easy",
         source_pages=[10],
     ),
-    # --- MEDIUM (8) ---
     EvalSample(
         id="Q09",
         question="What chunk size and overlap are recommended for BGE-small embeddings?",
@@ -159,7 +155,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
         difficulty="medium",
         source_pages=[9],
     ),
-    # --- DIFFICULT (6) ---
     EvalSample(
         id="Q17",
         question="Why can raw BM25 scores and ChromaDB cosine similarity scores not be added directly?",
@@ -208,7 +203,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
         difficulty="hard",
         source_pages=[10],
     ),
-    # --- MULTI-PAGE (5) ---
     EvalSample(
         id="Q23",
         question="Trace the complete journey of an uploaded PDF from validation to top-5 reranked chunks.",
@@ -249,7 +243,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
         difficulty="medium",
         source_pages=[2, 3],
     ),
-    # --- CONTEXTUAL UNDERSTANDING (5) ---
     EvalSample(
         id="Q28",
         question="When should a team choose fine-tuning instead of RAG?",
@@ -290,7 +283,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
         difficulty="medium",
         source_pages=[6],
     ),
-    # --- UNANSWERABLE (4) ---
     EvalSample(
         id="Q33",
         question="What was the exact stock price of NVIDIA on December 15, 2026 according to the handbook?",
@@ -329,7 +321,6 @@ DEFAULT_EVAL_SAMPLES: list[EvalSample] = [
     ),
 ]
 
-
 def save_dataset(
     samples: list[EvalSample] | None = None,
     json_path: Path = DEFAULT_DATASET_JSON,
@@ -361,7 +352,6 @@ def save_dataset(
             row["source_pages"] = json.dumps(item.source_pages)
             writer.writerow(row)
     return json_path, csv_path
-
 
 def load_dataset(path: Path | str = DEFAULT_DATASET_JSON) -> list[EvalSample]:
     """Load evaluation samples from a JSON or CSV dataset file."""
@@ -404,7 +394,6 @@ def load_dataset(path: Path | str = DEFAULT_DATASET_JSON) -> list[EvalSample]:
         return samples
 
     raise ValueError(f"Unsupported dataset format: {dataset_path.suffix}. Use .json or .csv.")
-
 
 if __name__ == "__main__":
     j_path, c_path = save_dataset()

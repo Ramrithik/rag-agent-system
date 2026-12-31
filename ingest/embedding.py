@@ -10,7 +10,6 @@ logger = logging.getLogger("rag_agent_system.ingest.embedding")
 
 BGE_QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 
-
 class Embedder(Protocol):
     """Protocol implemented by both SentenceTransformer and test embedders."""
 
@@ -20,21 +19,18 @@ class Embedder(Protocol):
 
     def embed_query(self, query: str) -> list[float]: ...
 
-
 _MODEL_CACHE: dict[str, object] = {}
 _CACHE_LOCK = threading.Lock()
-
 
 def warmup_ml_imports() -> None:
     """Import torch/accelerate/transformers sequentially to prevent circular-import races."""
     with _CACHE_LOCK:
         try:
-            import accelerate.big_modeling  # noqa: F401
+            import accelerate.big_modeling
         except Exception:
             pass
-        import transformers  # noqa: F401
-        import sentence_transformers  # noqa: F401
-
+        import transformers
+        import sentence_transformers
 
 class BGEEmbeddingModel:
     """Lazy-loaded SentenceTransformers embedding model enforcing max 512 tokens."""

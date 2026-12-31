@@ -14,7 +14,6 @@ logger = logging.getLogger("rag_agent_system.ingest.chunker")
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])")
 
-
 @dataclass(frozen=True)
 class Chunk:
     """Single text chunk preserving full source/page/chunk_id metadata."""
@@ -22,7 +21,6 @@ class Chunk:
     chunk_id: str
     text: str
     metadata: dict[str, Any]
-
 
 class TokenizerAdapter:
     """Abstraction over a HuggingFace tokenizer with a safe offline fallback."""
@@ -35,8 +33,6 @@ class TokenizerAdapter:
     def encode(self, text: str) -> list[int]:
         if self._tokenizer is not None:
             return list(self._tokenizer.encode(text, add_special_tokens=False))
-        # Conservative whitespace-word fallback when HF tokenizer is unavailable.
-        # Uses UTF-8 word/punctuation tokens to stay strictly under subword limits.
         return [idx for idx, _ in enumerate(re.findall(r"\S+", text))]
 
     def decode(self, token_ids: list[int], original_tokens: list[str] | None = None) -> str:
@@ -51,7 +47,6 @@ class TokenizerAdapter:
             return 0
         if self._tokenizer is not None:
             return len(self._tokenizer.encode(text, add_special_tokens=False))
-        # Conservative ~1.35x multiplier accounts for subword splitting vs whitespace words.
         word_count = len(re.findall(r"\S+", text))
         return max(1, int(word_count * 1.35) + 1)
 
@@ -78,7 +73,6 @@ class TokenizerAdapter:
                     break
             return windows
 
-        # Offline fallback: shrink word window conservatively by 1.35 factor
         words = re.findall(r"\S+", text)
         if not words:
             return []
@@ -94,7 +88,6 @@ class TokenizerAdapter:
             if start + safe_word_max >= len(words):
                 break
         return windows
-
 
 def load_tokenizer_adapter(
     model_name: str = "BAAI/bge-small-en-v1.5",
@@ -114,7 +107,6 @@ def load_tokenizer_adapter(
             exc,
         )
         return TokenizerAdapter(hf_tokenizer=None, model_name=model_name)
-
 
 class DocumentChunker:
     """Page-preserving, tokenizer-aware chunker with configurable overlap."""
@@ -167,7 +159,6 @@ class DocumentChunker:
                 if self.tokenizer.count_tokens(sentence) <= self.chunk_size_tokens:
                     units.append(sentence)
                 else:
-                    # Break oversized single sentence/table into exact token windows
                     windows = self.tokenizer.split_text_exact(
                         sentence,
                         max_tokens=self.chunk_size_tokens,
@@ -196,7 +187,6 @@ class DocumentChunker:
                 current_tokens = candidate_tokens
                 continue
 
-            # Emit current chunk
             emitted_text = "\n\n".join(current_units).strip()
             emitted_tokens = self.tokenizer.count_tokens(emitted_text)
             if emitted_text:
@@ -209,7 +199,6 @@ class DocumentChunker:
                 else:
                     packed.append((emitted_text, emitted_tokens))
 
-            # Build overlap tail from trailing units
             overlap_units: list[str] = []
             overlap_tok = 0
             if self.chunk_overlap_tokens > 0:
@@ -219,7 +208,6 @@ class DocumentChunker:
                         overlap_units.insert(0, prev)
                         overlap_tok += prev_tok
                     elif not overlap_units:
-                        # Take exact trailing token slice of the previous unit
                         tail_windows = self.tokenizer.split_text_exact(
                             prev,
                             max_tokens=self.chunk_overlap_tokens,
@@ -232,7 +220,6 @@ class DocumentChunker:
                     else:
                         break
 
-            # Combine overlap + new unit if it fits; otherwise start fresh with unit
             if overlap_units:
                 combined = "\n\n".join(overlap_units + [unit])
                 combined_tokens = self.tokenizer.count_tokens(combined)
@@ -298,7 +285,6 @@ class DocumentChunker:
             self.tokenizer.using_fallback,
         )
         return all_chunks
-
 
 def build_chunk_factory(
     chunk_size_tokens: int = 450,

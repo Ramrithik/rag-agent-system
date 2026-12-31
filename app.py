@@ -4,6 +4,18 @@ from __future__ import annotations
 
 import sys
 
+if sys.platform.startswith("linux"):
+    try:
+        import sqlite3
+
+        if sqlite3.sqlite_version_info < (3, 35, 0):
+            __import__("pysqlite3")
+            sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
+    except Exception:
+        pass
+
+import sys
+
 # Ensure ChromaDB has SQLite >= 3.35 on older Linux containers (e.g., Streamlit Community Cloud).
 if sys.platform.startswith("linux"):
     try:
@@ -33,7 +45,6 @@ from ui.components import (
 )
 from ui.services import AppServices, get_app_services
 
-
 def _ensure_active_thread(services: AppServices) -> str:
     if "active_thread_id" not in st.session_state:
         existing = services.memory.list_threads()
@@ -45,7 +56,6 @@ def _ensure_active_thread(services: AppServices) -> str:
                 retrieval_mode=services.settings.default_retrieval_mode,
             )
     return str(st.session_state["active_thread_id"])
-
 
 def _handle_user_prompt(
     services: AppServices,
@@ -110,7 +120,6 @@ def _handle_user_prompt(
             retrieval_mode=retrieval_mode,
             status="error" if turn.error else "ok",
         )
-
 
 def _render_chat_tab(
     services: AppServices,
@@ -189,7 +198,6 @@ def _render_chat_tab(
         if queued_prompt or typed_prompt:
             st.rerun()
 
-
 def main() -> None:
     """Configure page layout and render tabbed research assistant interface."""
     st.set_page_config(
@@ -218,7 +226,6 @@ def main() -> None:
         render_evaluation_dashboard(services)
     with tab_diag:
         render_diagnostics_tab(services)
-
 
 if __name__ == "__main__":
     main()
