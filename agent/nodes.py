@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
 
@@ -122,13 +123,17 @@ def _compact_messages_for_budget(
     *,
     max_total_chars: int = 14000,
     max_current_tool_chars: int = 7500,
+    allowed_tool_names: set[str] | None = None,
 ) -> list[BaseMessage]:
     """Build a token-budget-safe prompt view without mutating SQLite checkpoints.
 
-    1. Compacts ToolMessages from prior turns into short stubs while keeping
+    1. When allowed_tool_names is provided, drops prior-turn tool-call/result
+       scaffolding so models are not primed to invoke currently disabled tools
+       (preserving HumanMessage and final AIMessage text for memory).
+    2. Compacts ToolMessages from prior turns into short stubs while keeping
        AIMessage.tool_calls <-> ToolMessage pairing valid for Groq/OpenAI APIs.
-    2. Caps oversized ToolMessages in the current turn (e.g., high Top-K on large PDFs).
-    3. Drops the oldest complete prior turns if total size still exceeds max_total_chars.
+    3. Caps oversized ToolMessages in the current turn (e.g., high Top-K on large PDFs).
+    4. Drops the oldest complete prior turns if total size still exceeds max_total_chars.
     """
     if not messages:
         return []
@@ -149,6 +154,15 @@ def _compact_messages_for_budget(
 
     compacted_prior: list[BaseMessage] = []
     for msg in prior:
+        if allowed_tool_names is not None:
+            if isinstance(msg, ToolMessage):
+                continue
+            if isinstance(msg, AIMessage) and getattr(msg, "tool_calls", None):
+                if msg.content:
+                    compacted_prior.append(AIMessage(content=str(msg.content)))
+                continue
+            compacted_prior.append(msg)
+            continue
         if isinstance(msg, ToolMessage) and len(str(msg.content)) > 160:
             compacted_prior.append(
                 ToolMessage(
@@ -199,13 +213,24 @@ def _compact_messages_for_budget(
     result.extend(trimmed_current)
     return result
 
-def make_model_node(llm_with_tools: Any, *, system_prompt: str | None = None):
+_DISABLED_TOOL_ERR_RE = re.compile(
+    r"attempted to call tool ['\"]([^'\"]+)['\"] which was not in request\.tools"
+)
+
+
+def make_model_node(
+    llm_with_tools: Any,
+    *,
+    system_prompt: str | None = None,
+    allowed_tool_names: set[str] | None = None,
+):
     """Build the model decision node that invokes the tool-bound LLM."""
 
     def model_node(state: AgentState) -> dict[str, Any]:
         iterations = int(state.get("iterations", 0)) + 1
         messages = _compact_messages_for_budget(
-            _ensure_system_prompt(list(state.get("messages") or []), system_prompt=system_prompt)
+            _ensure_system_prompt(list(state.get("messages") or []), system_prompt=system_prompt),
+            allowed_tool_names=allowed_tool_names,
         )
         try:
             response = llm_with_tools.invoke(messages)
@@ -213,6 +238,25 @@ def make_model_node(llm_with_tools: Any, *, system_prompt: str | None = None):
         except Exception as exc:
             logger.exception("LLM invocation failed inside agent model node.")
             err_text = str(exc)
+            disabled_match = _DISABLED_TOOL_ERR_RE.search(err_text)
+            if disabled_match:
+                raw_tool = disabled_match.group(1)
+                display = TOOL_DISPLAY_NAMES.get(raw_tool, raw_tool)
+                fallback = AIMessage(
+                    content=(
+                        f"I tried to use **{display}**, which is currently deselected below the search bar. "
+                        f"Please enable **{display}** (or click **All**) and ask again, or specify an enabled source."
+                    )
+                )
+                return {"messages": [fallback], "iterations": iterations, "error": err_text}
+            if "tool_use_failed" in err_text or "did not match schema" in err_text:
+                fallback = AIMessage(
+                    content=(
+                        "The language model produced an invalid tool request for this query. "
+                        "Please try rephrasing or narrowing your selected sources."
+                    )
+                )
+                return {"messages": [fallback], "iterations": iterations, "error": err_text}
             if "413" in err_text or "rate_limit_exceeded" in err_text or "tokens" in err_text.lower():
                 hint = (
                     "The prompt exceeded the Groq model's per-minute token limit (8,000 TPM on free tier). "
@@ -337,12 +381,18 @@ def make_tool_node(
 
     return tool_node
 
-def make_final_node(llm: Any, *, system_prompt: str | None = None):
+def make_final_node(
+    llm: Any,
+    *,
+    system_prompt: str | None = None,
+    allowed_tool_names: set[str] | None = None,
+):
     """Synthesize a final response when the agent hits a tool-call or iteration cap."""
 
     def final_node(state: AgentState) -> dict[str, Any]:
         messages = _compact_messages_for_budget(
-            _ensure_system_prompt(list(state.get("messages") or []), system_prompt=system_prompt)
+            _ensure_system_prompt(list(state.get("messages") or []), system_prompt=system_prompt),
+            allowed_tool_names=allowed_tool_names,
         )
         synthesis_prompt = SystemMessage(
             content=(

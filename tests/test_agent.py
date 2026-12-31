@@ -307,3 +307,36 @@ def test_build_system_prompt_and_zero_tools_direct_mode() -> None:
     turn = invoke_agent(graph, "What is RAG?")
     assert turn.answer == "Direct reply without tools."
     assert turn.tool_trace == []
+
+
+def test_disabled_tool_history_stripping_and_friendly_error() -> None:
+    from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+
+    from agent.nodes import _compact_messages_for_budget, make_model_node
+
+    messages = [
+        SystemMessage(content="sys"),
+        HumanMessage(content="old question"),
+        AIMessage(content="", tool_calls=[{"id": "c1", "name": "document_search", "args": {"query": "x"}}]),
+        ToolMessage(content="doc excerpt", tool_call_id="c1", name="document_search"),
+        AIMessage(content="final old answer"),
+        HumanMessage(content="new question"),
+    ]
+    cleaned = _compact_messages_for_budget(messages, allowed_tool_names={"web_search"})
+    assert all(not isinstance(m, ToolMessage) for m in cleaned)
+    assert all(not getattr(m, "tool_calls", None) for m in cleaned)
+    assert any("final old answer" in str(m.content) for m in cleaned)
+
+    class FailingDisabledToolLLM:
+        def invoke(self, _msgs):
+            raise RuntimeError(
+                "Error code: 400 - {'error': {'message': \"attempted to call tool 'document_search' "
+                "which was not in request.tools\", 'code': 'tool_use_failed'}}"
+            )
+
+    node = make_model_node(FailingDisabledToolLLM(), allowed_tool_names={"web_search"})
+    out = node({"messages": [HumanMessage(content="Deepika Adloori")], "iterations": 0})
+    text = str(out["messages"][0].content)
+    assert "Document Search" in text
+    assert "deselected" in text
+    assert "GROQ_API_KEY" not in text

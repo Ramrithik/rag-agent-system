@@ -44,13 +44,28 @@ def build_agent_graph(
                +---------+
     """
     tools_by_name = {tool.name: tool for tool in tools}
+    allowed_names = set(tools_by_name.keys())
     llm_with_tools = llm.bind_tools(tools) if tools else llm
     dynamic_system_prompt = build_system_prompt([tool.name for tool in tools])
 
     graph = StateGraph(AgentState)
-    graph.add_node("model", make_model_node(llm_with_tools, system_prompt=dynamic_system_prompt))
+    graph.add_node(
+        "model",
+        make_model_node(
+            llm_with_tools,
+            system_prompt=dynamic_system_prompt,
+            allowed_tool_names=allowed_names,
+        ),
+    )
     graph.add_node("tools", make_tool_node(tools_by_name, timeout_seconds=tool_timeout_seconds))
-    graph.add_node("final", make_final_node(llm, system_prompt=dynamic_system_prompt))
+    graph.add_node(
+        "final",
+        make_final_node(
+            llm,
+            system_prompt=dynamic_system_prompt,
+            allowed_tool_names=allowed_names,
+        ),
+    )
 
     graph.add_edge(START, "model")
     graph.add_conditional_edges(
